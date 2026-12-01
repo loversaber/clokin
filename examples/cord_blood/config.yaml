@@ -1,0 +1,112 @@
+# clokin example: CLADES cord blood LARRY data (Gao, Barile et al., Nat Commun 2025), set up as the CLADES release
+# v1.2.0 (github.com/StatBiomed/clonaltrans, demo/Human_CordBlood and config/main_*_cordblood.json), so that step 1
+# rebuilds the CLADES input exactly. Inputs from prepare_input.py. All paths relative to this folder. Set the paths in
+# `tools` and `clades` (or keep them in a private copy: a file with `base: config.yaml` and only those paths).
+
+run_name: cord_blood
+results_dir: work                         # all outputs; `python run.py export` copies the main ones to results/clades/
+
+inputs:
+  cells: inputs/cells.parquet             # one row per cell
+  labels: inputs/metaclone_labels.csv     # one row per clone: clone_id, meta_clone
+  scaling: inputs/scaling_factors.csv     # experiment x timepoint: absolute cells per sequenced cell
+
+columns:
+  clone: clone                            # clone (barcode) of the cell; empty = no barcode
+  celltype: celltype
+  timepoint: timepoint
+  experiment: experiment
+  label_clone: clone_id
+  label_group: meta_clone
+
+cell_filter: {}                           # keep cells where column == value; BG (background) = all kept cells
+
+timepoints:                               # name in the cell table: day
+  Day3: 3
+  Day10: 10
+  Day17: 17
+
+group_prefix: 'Clone '                    # rows Clone 0 .. Clone 10, then BG
+keep_groups: ['0', '1', '2', '3', '4', '5', '6', '7', '8', '10']   # as v1.2.0: 9 and 11 have no clone seen on all days
+
+# populations in model order (cell types merged into each); the first one = the root
+populations:
+  HSC/MPP 1: [HSC/MPP 1]
+  HSC/MPP 2: [HSC/MPP 2]
+  MEMP: [MEMP]
+  Mast cell: [Mast cell]
+  Early Erythroid: [Early Erythroid]
+  Mid Erythroid: [Mid Erythroid]
+  Late Erythroid: [Late Erythroid]
+  NMP: [NMP]
+  Mono precur: [Mono precur]
+  Monocyte: [Monocyte]
+  DC precursor: [DC precursor]
+  DC: [DC]
+terminal: [Mast cell, Late Erythroid, NMP, Monocyte, DC]
+no_proliferation: [Mast cell, Late Erythroid, Monocyte, DC]       # may not divide (soft penalty)
+early: [HSC/MPP 1, HSC/MPP 2, MEMP, Early Erythroid, NMP]         # no apoptosis
+
+# day 0: one founder cell per clone, split over these populations as each row's day-3 cells
+day0_populations: [HSC/MPP 1, HSC/MPP 2, MEMP, NMP, Mono precur]
+day0_split_clones: seen_at_all_timepoints # as v1.2.0: day-3 cells of the clones seen on days 3, 10 and 17
+day0_background_founders: 3247            # as v1.2.0 (3,246 clones + the cells without a barcode counted as one)
+clades_rounding: true                     # round as the CLADES notebook
+
+colors:
+  HSC/MPP 1: '#7f7f7f'
+  HSC/MPP 2: '#bdbdbd'
+  MEMP: '#ff815e'
+  Mast cell: '#d3bb1a'
+  Early Erythroid: '#f4a3b5'
+  Mid Erythroid: '#e1264d'
+  Late Erythroid: '#961933'
+  NMP: '#80cbc4'
+  Mono precur: '#7edef4'
+  Monocyte: '#0ea3f0'
+  DC precursor: '#73ab35'
+  DC: '#355314'
+
+# transition graph (source: [targets]) = the CLADES v1.2.0 graph (paga_transitions.csv). A graph table works too,
+# e.g. `graph: <clotre results>/tree/consensus/transition_graph.csv`; with clotre's candidate edges as
+# `edges_table: <clotre results>/tree/consensus/candidate_edges.csv`, step 2 marks which ones are used.
+graph:
+  HSC/MPP 1: [HSC/MPP 2, MEMP, DC precursor]
+  HSC/MPP 2: [MEMP, NMP, Mono precur, DC precursor]
+  MEMP: [Mast cell, Early Erythroid, Mono precur]
+  Early Erythroid: [Mid Erythroid]
+  Mid Erythroid: [Late Erythroid]
+  NMP: [Mono precur]
+  Mono precur: [Monocyte]
+  DC precursor: [DC]
+
+tools:
+  python: /path/to/envs/clokin_main/bin/python          # envs/main.*
+  slurm_cpu_account: your-cpu-account                   # steps 4-5 after the GPU jobs
+  slurm_cpu_partition: your-cpu-partition
+
+# CLADES v1.2.0 settings of main_dynamic_cordblood.json and main_gillespie_cordblood.json
+clades:
+  code_dir: /path/to/clonaltrans/clonaltrans            # github.com/StatBiomed/clonaltrans, release v1.2.0
+  python: /path/to/envs/clokin_clades/bin/python        # envs/clades.*
+  slurm_gpu_account: your-gpu-account
+  slurm_gpu_partition: your-gpu-partition
+  K_type: dynamic
+  hidden_dim: 32
+  activation: softplus
+  clipping: true
+  epochs: 1500
+  log_interval: 100
+  learning_rate: 1.0e-3
+  scheduler: AutoAdaptive
+  lr_decay: 0.9
+  lr_milestones: [200, 400, 600, 800, 1000]
+  alphas: [1.0, 0.5, 0.5, 0.25, 0.05, 0.5]
+  ub_for_prol: 6
+  ub_for_diff: 6
+  weighted_rate: true
+  seed: 42
+  fit_hours: 6
+  gillespie: {time_interval: 0.01, concurrent: 20, epoch: 50, t_cutoff: 1.0e-3, gpus: 1, hours: 12}
+  # bootstrap (optional; CLADES: 25 x 20 = 500 refits): uncomment to run it after the fit
+  # bootstrap: {concurrent: 25, epoch: 20, gpus: 4, hours: 36}

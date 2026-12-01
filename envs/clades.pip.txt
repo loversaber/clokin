@@ -1,0 +1,24 @@
+--extra-index-url https://download.pytorch.org/whl/cu124
+grpcio==1.67.0
+markdown==3.7
+nvidia-cublas-cu12==12.4.2.65
+nvidia-cuda-cupti-cu12==12.4.99
+nvidia-cuda-nvrtc-cu12==12.4.99
+nvidia-cuda-runtime-cu12==12.4.99
+nvidia-cudnn-cu12==9.1.0.70
+nvidia-cufft-cu12==11.2.0.44
+nvidia-curand-cu12==10.3.5.119
+nvidia-cusolver-cu12==11.6.0.99
+nvidia-cusparse-cu12==12.3.0.142
+nvidia-nccl-cu12==2.20.5
+nvidia-nvjitlink-cu12==12.4.99
+nvidia-nvtx-cu12==12.4.99
+scikit-misc==0.5.1
+tensorboard==2.18.0
+tensorboard-data-server==0.7.2
+torch==2.4.1+cu124
+torchaudio==2.4.1+cu124
+torchdiffeq==0.2.4
+torchvision==0.19.1+cu124
+triton==3.0.0
+werkzeug==3.0.6
