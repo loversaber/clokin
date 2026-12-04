@@ -81,14 +81,13 @@ graph:
   DC precursor: [DC]
 
 tools:
-  python: /path/to/envs/clokin_main/bin/python          # envs/main.*
+  python: /path/to/envs/clokin/bin/python               # envs/clokin.*, for all steps and CLADES
   slurm_cpu_account: your-cpu-account                   # steps 4-5 after the GPU jobs
   slurm_cpu_partition: your-cpu-partition
 
 # CLADES v1.2.0 settings of main_dynamic_cordblood.json and main_gillespie_cordblood.json
 clades:
   code_dir: /path/to/clonaltrans/clonaltrans            # github.com/StatBiomed/clonaltrans, release v1.2.0
-  python: /path/to/envs/clokin_clades/bin/python        # envs/clades.*
   slurm_gpu_account: your-gpu-account
   slurm_gpu_partition: your-gpu-partition
   K_type: dynamic

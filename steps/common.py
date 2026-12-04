@@ -32,6 +32,8 @@ def load(path):
     """config path, folder of the config, config, work folder"""
     path = Path(path).resolve()
     cfg = read_config(path)
+    if 'python' in cfg.get('tools', {}):
+        cfg.setdefault('clades', {}).setdefault('python', cfg['tools']['python'])   # one environment for all steps
     return path, path.parent, cfg, path.parent / cfg.get('results_dir', 'work')
 
 
